@@ -1,0 +1,9 @@
+@import '../../assets/app.css';
+
+html,
+body {
+  width: 340px;
+  margin: 0;
+  overflow: hidden;
+}
+

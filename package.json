@@ -1,0 +1,35 @@
+{
+  "name": "ua-switch",
+  "version": "2.1.1",
+  "private": true,
+  "description": "Switch browser User-Agent per profile",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "dev:firefox": "wxt -b firefox",
+    "build": "wxt build",
+    "build:firefox": "wxt build -b firefox",
+    "zip": "wxt zip",
+    "zip:firefox": "wxt zip -b firefox",
+    "compile": "tsc --noEmit",
+    "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "@animate-ui/vue": "^2.4.6",
+    "@lucide/vue": "^1.83.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@vueuse/core": "^15.1.0",
+    "motion-v": "^2.13.0",
+    "reka-ui": "^2.12.0",
+    "tailwindcss": "^4.3.5",
+    "vue": "^3.5.46"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@wxt-dev/module-vue": "^1.0.3",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "web-ext": "^10.8.0",
+    "wxt": "^0.21.5"
+  }
+}

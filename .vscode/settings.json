@@ -1,0 +1,7 @@
+{
+  "css.customData": [".vscode/tailwind-css-data.json"],
+  "css.lint.unknownAtRules": "ignore",
+  "css.lint.importStatement": "ignore",
+  "css.lint.fontFace": "ignore",
+  "css.lint.unknownProperties": "ignore"
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1.1,
+  "atDirectives": [
+    { "name": "@theme", "description": "Tailwind v4 design tokens." },
+    { "name": "@custom-variant", "description": "Tailwind v4 custom variant, e.g. @custom-variant dark (&:is(.dark *));" },
+    { "name": "@source", "description": "Extra content paths for class scanning." },
+    { "name": "@utility", "description": "Register a custom utility class." },
+    { "name": "@variant", "description": "Apply a variant inside a rule." },
+    { "name": "@apply", "description": "Inline utility classes into the current rule." },
+    { "name": "@reference", "description": "Import theme without emitting CSS." },
+    { "name": "@plugin", "description": "Load a legacy JS plugin." },
+    { "name": "@config", "description": "Point at a legacy JS config." }
+  ]
+}
