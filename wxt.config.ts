@@ -15,7 +15,12 @@ export default defineConfig({
         ...base,
         permissions: ['storage', 'tabs', 'webRequest', 'webRequestBlocking', '<all_urls>'],
         browser_specific_settings: {
-          gecko: { id: 'ua-switch@local.ext', strict_min_version: '115.0' },
+          gecko: {
+            id: 'ua-switch@local.ext',
+            strict_min_version: '115.0',
+            // AMO now requires every add-on to state what it collects.
+            data_collection_permissions: { required: ['none'] },
+          },
         },
       } as any;
     }
