@@ -4,7 +4,18 @@
 
 # UA Switch
 
-一款自定义 UA 的浏览器插件
+一款自定义 UA 的浏览器插件：按站点切换浏览器 User-Agent，预设与自定义 profile 自由搭配。
+
+## 界面
+
+<p align="center">
+  <img src="docs/screenshot-options.png" alt="Profiles 设置页" width="820" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshot-popup.png" alt="工具栏弹窗" width="280" />
+  <img src="docs/screenshot-presets.png" alt="从预设创建" width="548" />
+</p>
 
 ## 开发
 
