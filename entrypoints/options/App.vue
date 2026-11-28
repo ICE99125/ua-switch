@@ -59,26 +59,50 @@ const presetOptions = computed(() => [{ value: 'custom', label: 'Custom' }, ...P
 
 const presetValue = computed(() => (customPick.value ? 'custom' : (presetFor(draft.value.ua)?.id ?? 'custom')));
 
+/** Track which profile the active slot pointed at last time, so external switches can be detected. */
+let seenActiveId = '';
+
+/**
+ * Point the editor at whatever is active: a built-in preset is read-only (empty
+ * selection), a custom profile gets its editable copy.
+ */
+function seatEditor(current: Settings) {
+  customPick.value = false;
+  const preset = presetFromActiveId(current.activeId);
+  if (preset) {
+    selectedId.value = '';
+    return;
+  }
+  const profile = current.profiles.find((p) => p.id === current.activeId);
+  if (profile) {
+    selectedId.value = profile.id;
+    draft.value = clone(profile);
+    return;
+  }
+  // Active slot points at nothing (fresh install / deleted profile): empty state.
+  selectedId.value = '';
+}
+
 onMounted(async () => {
   const loaded = await loadSettings();
   settings.value = loaded;
-  const initial = presetFromActiveId(loaded.activeId) ? null : (loaded.profiles.find((p) => p.id === loaded.activeId) ?? loaded.profiles[0]);
-  if (initial) {
-    selectedId.value = initial.id;
-    draft.value = clone(initial);
-  }
+  seenActiveId = loaded.activeId;
+  seatEditor(loaded);
 
-  // Keep in step with the popup / other tabs.
+  // Keep in step with the popup / other tabs: the active slot changing elsewhere
+  // must also move the editor, otherwise the right pane shows a stale profile.
   watchSettings((next) => {
     settings.value = next;
-    // Only re-seat the editor when the profile being edited disappeared; an empty
-    // selection deliberately means "a built-in preset is active".
+    const activeChanged = next.activeId !== seenActiveId;
+    seenActiveId = next.activeId;
+
+    // The profile being edited is gone (deleted here or in another tab): re-seat.
     if (selectedId.value && !next.profiles.some((p) => p.id === selectedId.value)) {
-      const fallback = next.profiles.find((p) => p.id === next.activeId) ?? next.profiles[0];
-      selectedId.value = fallback?.id ?? '';
-      draft.value = clone(fallback ?? DEFAULT_PROFILE);
-      customPick.value = false;
+      seatEditor(next);
+      return;
     }
+    // Follow external switches, but never throw away unsaved edits in the pane.
+    if (activeChanged && !dirty.value) seatEditor(next);
   });
 });
 
@@ -164,11 +188,7 @@ async function remove() {
   const rest = settings.value.profiles.filter((p) => p.id !== removedId);
   const activeId = settings.value.activeId === removedId ? (rest[0]?.id ?? presetActiveId('chrome-win')) : settings.value.activeId;
   await persist({ ...settings.value, profiles: rest, activeId });
-  const next = rest[0];
-  if (next) {
-    selectedId.value = next.id;
-    draft.value = clone(next);
-  }
+  seatEditor(settings.value);
   notify('Deleted');
 }
 
