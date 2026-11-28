@@ -1,4 +1,6 @@
-<img align="right" width="96" height="96" hspace="16" src="public/icon/icon.svg" alt="UA Switch" />
+<p align="center">
+  <img width="96" height="96" src="public/icon/icon.svg" alt="UA Switch" />
+</p>
 
 # UA Switch
 
