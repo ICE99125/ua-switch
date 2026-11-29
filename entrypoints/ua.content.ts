@@ -77,37 +77,57 @@ function patchFirefoxPage(ua: string): boolean {
   }
 }
 
+type Reply = { mode: 'off' | 'headers' | 'full'; applied?: boolean };
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /**
- * Chrome / Edge：document_start 读配置，命中规则时让后台注入 MAIN world。
- * MV3 service worker 冷启动时首条消息可能丢，所以带短重试；
- * 文档就绪后再补一次，防止首次注入落在过渡 realm（补丁本身幂等）。
+ * Chrome：作用域判断交给后台（它持有内存里的 settings），内容脚本只报一个 hostname。
+ * 相比原来每帧读一次 storage，省掉一次跨进程读取 + 一次全量 normalizeSettings。
  */
+async function ask(host: string): Promise<Reply | null> {
+  try {
+    return (await browser.runtime.sendMessage({ type: 'apply-ua', host })) as Reply | null;
+  } catch {
+    // MV3 service worker 冷启动时首条消息可能丢，交给调用方重试
+    return null;
+  }
+}
+
 export default defineContentScript({
   matches: ['<all_urls>'],
   runAt: 'document_start',
   allFrames: true,
   matchAboutBlank: true,
   async main() {
-    const settings = await loadSettings();
-    const target = resolveFor(settings, location.hostname);
-    // 仅请求头模式不动页面里的 navigator
-    if (!target || target.depth !== 'full') return;
-    const ua = target.ua;
-
+    /* ------------------------------ Firefox ------------------------------ */
     if (import.meta.env.FIREFOX) {
-      const tryPatch = () => patchFirefoxPage(ua);
-      // 连续两遍：第一遍会预热 wrappedJSObject，个别属性首次写入可能失败，第二遍补齐
+      // Firefox 的 navigator 补丁只能在内容脚本自己的 compartment 里做，配置也就地读
+      const settings = await loadSettings();
+      const target = resolveFor(settings, location.hostname);
+      // 仅请求头模式不动页面里的 navigator
+      if (!target || target.depth !== 'full') return;
+
+      const ua = target.ua;
+      let applied = false;
+      const tryPatch = () => {
+        if (applied) return true; // 已经验证生效，不再重复跑正则和 defineProperty
+        applied = patchFirefoxPage(ua);
+        return applied;
+      };
+
       tryPatch();
-      const ok = tryPatch();
+      // 保留原来的“紧接着再补一遍”：首遍可能只预热 wrappedJSObject
+      if (!applied) tryPatch();
       // 首屏偶尔只写进去一部分属性，短延时补两次（幂等）
-      if (!ok) {
+      if (!applied) {
         setTimeout(tryPatch, 40);
         setTimeout(tryPatch, 160);
       }
       if (document.readyState === 'loading') {
         const onChange = () => {
           if (document.readyState === 'loading') return;
-          patchFirefoxPage(ua);
+          tryPatch();
           if (document.readyState === 'complete') document.removeEventListener('readystatechange', onChange);
         };
         document.addEventListener('readystatechange', onChange);
@@ -115,26 +135,26 @@ export default defineContentScript({
       return;
     }
 
-    const ping = () =>
-      browser.runtime
-        .sendMessage({ type: 'apply-ua', ua })
-        .then(() => true)
-        .catch(() => false);
+    /* ------------------------------ Chrome ------------------------------- */
+    let reply: Reply | null = null;
+    for (let i = 0; i < 4 && !reply; i++) {
+      reply = await ask(location.hostname);
+      if (!reply) await sleep(70);
+    }
+    if (!reply || reply.mode !== 'full') return;
 
-    const applyWithRetry = async () => {
-      for (let i = 0; i < 4; i++) {
-        if (await ping()) return;
-        await new Promise((resolve) => setTimeout(resolve, 70));
-      }
-    };
-
-    applyWithRetry();
-
+    let applied = !!reply.applied;
     if (document.readyState === 'loading') {
       const onChange = () => {
         if (document.readyState === 'loading') return;
-        ping();
-        if (document.readyState === 'complete') document.removeEventListener('readystatechange', onChange);
+        if (document.readyState !== 'complete') return;
+        document.removeEventListener('readystatechange', onChange);
+        // 首次注入落在过渡 realm 时补一次；已经验证生效就不再打扰后台
+        if (!applied) {
+          ask(location.hostname).then((next) => {
+            applied = !!(next && next.applied);
+          });
+        }
       };
       document.addEventListener('readystatechange', onChange);
     }

@@ -1,6 +1,6 @@
 {
   "name": "ua-switch",
-  "version": "2.1.2",
+  "version": "2.1.3",
   "private": true,
   "description": "Switch browser User-Agent per profile",
   "type": "module",
