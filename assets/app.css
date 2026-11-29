@@ -128,29 +128,22 @@
   }
 }
 
-/* Select panel + rows: fade and blur only — the panel is positioned by an inline
-   `transform: translate(x, y)` from the popper, so animating scale would fight it,
-   and any positional shift reads as a jitter on a list this short. */
-@keyframes ua-pop-in {
-  from {
-    opacity: 0;
-    filter: blur(5px);
-  }
-  to {
-    opacity: 1;
-    filter: blur(0);
-  }
-}
-
+/* Select rows: staggered fade + slide + blur. The panel itself is sprung by
+   motion-v on an inner wrapper, because the popper writes its own inline
+   `transform: translate(x, y)` on the panel and two transforms on one element
+   is what used to read as jitter. */
 @keyframes ua-row-in {
   from {
     opacity: 0;
+    transform: translateY(6px);
     filter: blur(6px);
   }
   to {
     opacity: 1;
+    transform: translateY(0);
     filter: blur(0);
   }
 }
+
 
 
