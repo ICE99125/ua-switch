@@ -398,7 +398,7 @@ const spring = { type: 'spring', stiffness: 340, damping: 26, mass: 0.7 };
             <div class="flex flex-col gap-4">
               <div class="flex items-center justify-between">
                 <Label for="ua">User-Agent</Label>
-                <span v-if="!customPick && presetFor(draft.ua)" class="text-xs text-muted-foreground"> Preset {{ presetName(draft.ua) }} </span>
+                <span v-if="!customPick && presetFor(draft.ua)" class="text-[9px] text-muted-foreground"> Preset {{ presetName(draft.ua) }} </span>
               </div>
               <Textarea
                 id="ua"
