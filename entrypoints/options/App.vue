@@ -130,7 +130,7 @@ async function commit(silent = false): Promise<boolean> {
   }
   const next = settings.value.profiles.map((p) => (p.id === d.id ? { ...d, name: d.name.trim(), ua: d.ua.trim() } : p));
   await persist({ ...settings.value, profiles: next });
-  if (!silent) notify('Saved');
+  if (!silent) notify(`Saved ${d.name.trim()}`);
   return true;
 }
 
@@ -166,7 +166,7 @@ async function createProfile() {
   selectedId.value = profile.id;
   draft.value = clone(profile);
   customPick.value = false;
-  notify(`Switched to ${profile.name}`);
+  notify(`Created ${profile.name}`);
 }
 
 /** Presets are read-only records: picking one only changes what is active. */
@@ -189,16 +189,17 @@ async function duplicate() {
   selectedId.value = copy.id;
   draft.value = clone(copy);
   customPick.value = false;
-  notify('Duplicated');
+  notify(`Created ${copy.name}`);
 }
 
 async function remove() {
   const removedId = draft.value.id;
+  const removedName = draft.value.name.trim() || 'profile';
   const rest = settings.value.profiles.filter((p) => p.id !== removedId);
   const activeId = settings.value.activeId === removedId ? (rest[0]?.id ?? presetActiveId('chrome-win')) : settings.value.activeId;
   await persist({ ...settings.value, profiles: rest, activeId });
   seatEditor(settings.value);
-  notify('Deleted');
+  notify(`Deleted ${removedName}`);
 }
 
 async function onPresetChange(id: string) {
@@ -214,7 +215,8 @@ async function onPresetChange(id: string) {
   patch({ ua: preset.ua });
   // A preset pick is a whole-profile choice, so persist it right away instead
   // of waiting for Save — that is what people expect when the value disappears.
-  await commit(true);
+  const saved = await commit(true);
+  if (saved) notify(`Saved ${draft.value.name.trim()}`);
 }
 
 function exportSettings() {
@@ -225,7 +227,7 @@ function exportSettings() {
   anchor.download = 'ua-switch.json';
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  notify('Exported');
+  notify(`Exported ${settings.value.profiles.length} profiles`);
 }
 
 async function importSettings(file: File) {
@@ -240,7 +242,7 @@ async function importSettings(file: File) {
       selectedId.value = first.id;
       draft.value = clone(first);
     }
-    notify('Imported');
+    notify(`Imported ${next.profiles.length} profiles`);
   } catch {
     notify('Invalid file format', 'error');
   }
