@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, onMounted, ref } from 'vue';
 import { browser } from 'wxt/browser';
 import { Check, PowerOff, X, Plus, RefreshCw, Settings as SettingsIcon } from '@lucide/vue';
 import { motion } from 'motion-v';
@@ -12,9 +12,11 @@ import Button from '@/components/ui/button.vue';
 import Card from '@/components/ui/card.vue';
 import RadioDot from '@/components/ui/radio-dot.vue';
 import Switch from '@/components/ui/switch.vue';
-import InfoTooltip from '@/components/ui/tooltip.vue';
-import Toaster from '@/components/ui/toaster.vue';
 import { createToastManager } from '@animate-ui/vue/primitives/reka-ui/toast';
+
+// Toast / tooltip 不在首屏关键路径上，按需加载；组件实现与动画参数不变
+const InfoTooltip = defineAsyncComponent(() => import('@/components/ui/tooltip.vue'));
+const Toaster = defineAsyncComponent(() => import('@/components/ui/toaster.vue'));
 
 const MotionDiv = motion.div;
 const MotionButton = motion.button;
@@ -94,8 +96,9 @@ async function createProfile() {
     activeId: profile.id,
     profiles: [...settings.value.profiles, profile],
   });
-  browser.runtime.openOptionsPage();
-  window.close();
+  // Stay in the popup: the new row shows up marked Active, and the toast says
+  // which profile was created. Renaming / narrowing the scope is what Manage is for.
+  notify(`Created ${profile.name}`);
 }
 
 const panelTransition = { type: 'spring', stiffness: 340, damping: 26, mass: 0.7 };
