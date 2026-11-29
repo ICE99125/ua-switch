@@ -88,8 +88,10 @@ function openOptions() {
 async function createProfile() {
   const count = settings.value.profiles.length + 1;
   const profile = profileFromPreset(PRESETS[0]!, { name: `Profile ${count}` });
+  // Same as the options page: a freshly created profile becomes the active one.
   await persist({
     ...settings.value,
+    activeId: profile.id,
     profiles: [...settings.value.profiles, profile],
   });
   browser.runtime.openOptionsPage();
