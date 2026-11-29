@@ -124,7 +124,7 @@ export default defineContentScript({
         setTimeout(tryPatch, 40);
         setTimeout(tryPatch, 160);
       }
-      if (document.readyState === 'loading') {
+      if (!applied && document.readyState === 'loading') {
         const onChange = () => {
           if (document.readyState === 'loading') return;
           tryPatch();
@@ -144,7 +144,8 @@ export default defineContentScript({
     if (!reply || reply.mode !== 'full') return;
 
     let applied = !!reply.applied;
-    if (document.readyState === 'loading') {
+    // 只在“首次没落地”时才挂 readyState 监听，省掉每帧一个空跑回调
+    if (!applied && document.readyState === 'loading') {
       const onChange = () => {
         if (document.readyState === 'loading') return;
         if (document.readyState !== 'complete') return;
