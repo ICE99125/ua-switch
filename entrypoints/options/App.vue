@@ -123,7 +123,9 @@ function patch(value: Partial<Profile>) {
 async function commit(silent = false): Promise<boolean> {
   const d = draft.value;
   if (!d.name.trim() || !d.ua.trim()) {
-    if (!silent) notify('Name and UA are required', 'error');
+    // Even the silent path must speak up: a switch that cannot save would
+    // otherwise look like a dead click.
+    notify('Name and UA are required', 'error');
     return false;
   }
   const next = settings.value.profiles.map((p) => (p.id === d.id ? { ...d, name: d.name.trim(), ua: d.ua.trim() } : p));
@@ -134,6 +136,9 @@ async function commit(silent = false): Promise<boolean> {
 
 async function selectProfile(profile: Profile) {
   if (profile.id === selectedId.value) return;
+  // Leaving a dirty editor auto-saves it; say so, otherwise the "Unsaved" mark
+  // just disappears with no trace of what happened to the edits.
+  const savedName = dirty.value ? draft.value.name.trim() : '';
   if (dirty.value) {
     const ok = await commit(true);
     if (!ok) return;
@@ -144,7 +149,9 @@ async function selectProfile(profile: Profile) {
   // Picking a row is a switch: it becomes the active profile right away.
   if (settings.value.activeId !== profile.id) {
     await persist({ ...settings.value, activeId: profile.id });
-    notify(`Switched to ${profile.name}`);
+    notify(`Switched to ${profile.name}${savedName ? ` · saved ${savedName}` : ''}`);
+  } else if (savedName) {
+    notify(`Saved ${savedName}`);
   }
 }
 
@@ -164,13 +171,15 @@ async function createProfile() {
 
 /** Presets are read-only records: picking one only changes what is active. */
 async function activatePreset(preset: Preset) {
+  // Same rule as row switching: an auto-saved draft is mentioned in the toast.
+  const savedName = dirty.value ? draft.value.name.trim() : '';
   if (dirty.value) {
     const ok = await commit(true);
     if (!ok) return;
   }
   selectedId.value = '';
   await persist({ ...settings.value, activeId: presetActiveId(preset.id) });
-  notify(`Switched to ${preset.name}`);
+  notify(`Switched to ${preset.name}${savedName ? ` · saved ${savedName}` : ''}`);
 }
 
 async function duplicate() {
@@ -337,8 +346,8 @@ const spring = { type: 'spring', stiffness: 340, damping: 26, mass: 0.7 };
         <MotionDiv
           v-if="!selected && activePreset"
           :key="`preset-${activePreset.id}`"
-          :initial="{ opacity: 0, y: 10, filter: 'blur(6px)', scale: 0.98 }"
-          :animate="{ opacity: 1, y: 0, filter: 'blur(0px)', scale: 1 }"
+          :initial="{ opacity: 0, filter: 'blur(6px)' }"
+          :animate="{ opacity: 1, filter: 'blur(0px)' }"
           :transition="spring"
         >
           <Card class="flex flex-col gap-5 p-4">
@@ -372,7 +381,7 @@ const spring = { type: 'spring', stiffness: 340, damping: 26, mass: 0.7 };
           </div>
         </Card>
 
-        <MotionDiv v-else :key="selected.id" :initial="{ opacity: 0, y: 10, filter: 'blur(6px)', scale: 0.98 }" :animate="{ opacity: 1, y: 0, filter: 'blur(0px)', scale: 1 }" :transition="spring">
+        <MotionDiv v-else :key="selected.id" :initial="{ opacity: 0, filter: 'blur(6px)' }" :animate="{ opacity: 1, filter: 'blur(0px)' }" :transition="spring">
           <Card class="flex flex-col gap-5 p-4">
             <div class="flex flex-col gap-4">
               <Label for="preset">Start from preset</Label>
